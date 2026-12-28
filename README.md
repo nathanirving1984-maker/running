@@ -3,7 +3,8 @@
 A private running log: plan runs, enter miles and time by hand, and see progress and estimated calories. Built for a phone.
 
 ## What it does
-- **Week:** each day is a lane on a track. Dashed is planned, yellow is what you ran. Plan a run once or repeat it weekly for up to 26 weeks.
+- **Week:** a lap of the track fills in as you near your weekly goal. Dashed days are planned, yellow days are done. Tap a day to add or edit, or a bar to jump to that week. Plan a run once or repeat it weekly for up to 26 weeks.
+- **Today strip:** the glass bar above the tabs shows today's run on every screen, with Log run beside it.
 - **Log run:** date, miles, time, type, climb and notes. Pace and calories update as you type.
 - **Progress:** totals by month, year or all time, miles per week for 12 weeks, bests, streak, planned days run, and weight.
 - **Runs:** everything you've logged. Tap one to edit or delete it.

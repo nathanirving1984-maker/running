@@ -16,13 +16,16 @@
 </head>
 <body>
 <main id="view" tabindex="-1"><p class="loading">Loading your runs…</p></main>
-<nav id="nav" hidden aria-label="Main">
-  <button data-tab="week">Week</button>
-  <button data-tab="progress">Progress</button>
-  <button data-act="log" class="log">Log run</button>
-  <button data-tab="runs">Runs</button>
-  <button data-tab="you">You</button>
-</nav>
+<div id="dock" hidden>
+  <div id="today" class="glass"></div>
+  <nav id="nav" class="glass" aria-label="Main">
+    <i class="drop" aria-hidden="true"></i>
+    <button data-tab="week">Week</button>
+    <button data-tab="progress">Progress</button>
+    <button data-tab="runs">Runs</button>
+    <button data-tab="you">You</button>
+  </nav>
+</div>
 <dialog id="sheet" aria-labelledby="sheet-title"></dialog>
 <div id="toast" role="status" aria-live="polite"></div>
 <noscript>This app needs JavaScript turned on.</noscript>

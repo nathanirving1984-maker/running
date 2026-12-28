@@ -1,10 +1,11 @@
 @font-face{font-family:Archivo;src:url(/fonts/archivo.woff2) format("woff2");font-weight:100 900;font-stretch:62% 125%;font-display:swap}
-:root{color-scheme:light dark;--paper:#EAEFF3;--raised:#fff;--ink:#10263A;--soft:#4C6377;--rule:#C6D2DC;--track:#1E5AA8;--on-track:#fff;--mark:#1E5AA8;--baton:#FFD23F;--on-baton:#10263A;--bad:#B3261E}
-@media(prefers-color-scheme:dark){:root{--paper:#0D1823;--raised:#16283A;--ink:#EAF1F7;--soft:#A3B6C7;--rule:#2C4257;--track:#1B4C8C;--mark:#6FA6EA;--bad:#FF9A90}}
+:root{color-scheme:light dark;--paper:#EAEFF3;--raised:#fff;--ink:#10263A;--soft:#4C6377;--rule:#C6D2DC;--track:#1E5AA8;--on-track:#fff;--mark:#1E5AA8;--baton:#FFD23F;--on-baton:#10263A;--bad:#B3261E;--glass-a:rgba(255,255,255,.68);--glass-b:rgba(255,255,255,.48);--rim:rgba(255,255,255,.75);--shine:rgba(255,255,255,.95);--drop:rgba(255,255,255,.62)}
+@media(prefers-color-scheme:dark){:root{--paper:#0D1823;--raised:#16283A;--ink:#EAF1F7;--soft:#A3B6C7;--rule:#2C4257;--track:#1B4C8C;--mark:#6FA6EA;--bad:#FF9A90;--glass-a:rgba(38,64,92,.74);--glass-b:rgba(18,38,60,.74);--rim:rgba(255,255,255,.28);--shine:rgba(255,255,255,.5);--drop:rgba(255,255,255,.2)}}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--paper);color:var(--ink);font:400 1rem/1.45 Archivo,system-ui,sans-serif;font-variant-numeric:tabular-nums}
-main{max-width:40rem;margin:0 auto;padding:max(1.25rem,env(safe-area-inset-top)) 1.125rem calc(7rem + env(safe-area-inset-bottom));outline:0}
+main{--dock:calc(9.5rem + env(safe-area-inset-bottom));display:flex;flex-direction:column;min-height:100dvh;max-width:40rem;margin:0 auto;padding:max(1.25rem,env(safe-area-inset-top)) 1.125rem var(--dock);outline:0}
+main>.btn{align-self:flex-start}
 h1,h2,h3,p,dl,dd,ul{margin:0;padding:0}ul{list-style:none}
 h1{font-size:1.625rem;font-weight:750;font-stretch:112%;line-height:1.15;letter-spacing:-.01em}
 h2{font-size:1.125rem;font-weight:700;margin:2.25rem 0 .75rem}
@@ -21,33 +22,43 @@ button{cursor:pointer;touch-action:manipulation}
 .row{display:flex;gap:.625rem;flex-wrap:wrap;align-items:center}
 .wide{width:100%}
 
-nav{position:fixed;inset:auto 0 0;display:flex;justify-content:center;gap:.125rem;padding:.5rem .5rem calc(.5rem + env(safe-area-inset-bottom));background:var(--raised);border-top:1px solid var(--rule)}
-nav[hidden]{display:none}
-nav button{flex:1;max-width:7.5rem;min-height:3rem;border:0;background:none;border-radius:.5rem;font-size:.9375rem;font-weight:600;color:var(--soft);padding:0 .125rem}
-nav [aria-current]{color:var(--ink);box-shadow:inset 0 -3px var(--mark);border-radius:0}
-nav .log{flex:1.35;background:var(--baton);color:var(--on-baton);font-weight:750}
+/* Liquid Glass dock: today's run on top, tabs below. Safari can't bend the
+   background, so the glass is blur, tint and a bright rim. */
+#dock{position:fixed;z-index:1;left:50%;bottom:calc(.75rem + env(safe-area-inset-bottom)/2);transform:translateX(-50%);width:min(100% - 1.75rem,30rem);display:grid;gap:.5rem}
+#dock[hidden]{display:none}
+.glass{border:1px solid var(--rim);background:linear-gradient(var(--glass-a),var(--glass-b));-webkit-backdrop-filter:blur(9px) saturate(190%);backdrop-filter:blur(9px) saturate(190%);box-shadow:inset 0 1.5px 1px var(--shine),0 8px 26px rgba(8,20,32,.28)}
+#today{display:flex;align-items:center;justify-content:space-between;gap:.5rem;min-height:3.625rem;padding:.3125rem .375rem .3125rem 1.25rem;border-radius:1.8125rem}
+#today .what{flex:1;min-width:0;min-height:2.875rem;padding:0;border:0;background:none;text-align:left;line-height:1.2;border-radius:.5rem}
+#today b{display:block;font-weight:700}#today .what span{font-size:.8125rem}
+#today .log{flex:none;min-height:2.875rem;padding:0 1.25rem;border:0;border-radius:1.4375rem;background:#FFD23F;color:var(--on-baton);font-weight:750;box-shadow:inset 0 1.5px 1px rgba(255,255,255,.8)}
+nav{position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));height:3.875rem;padding:.25rem;border-radius:1.9375rem}
+nav button{position:relative;border:0;background:none;padding:0;border-radius:1.625rem;font-weight:650}
+.drop{position:absolute;left:.25rem;top:.25rem;width:calc((100% - .5rem)/4);height:calc(100% - .5rem);border-radius:1.625rem;background:var(--drop);box-shadow:inset 0 1px 1px var(--shine),0 2px 8px rgba(8,20,32,.16);transform:translateX(calc(var(--i,0)*100%));transition:transform .45s cubic-bezier(.3,1.35,.5,1)}
+@media(prefers-reduced-motion:reduce){.drop{transition:none}}
+@media(prefers-reduced-transparency:reduce){.glass{background:var(--raised);-webkit-backdrop-filter:none;backdrop-filter:none}}
+@media(max-height:30rem){#today{display:none}}
 
 .weekhead{display:flex;justify-content:space-between;align-items:center;gap:.5rem}
 .step{width:2.75rem;height:2.75rem;border:1.5px solid var(--rule);border-radius:50%;background:none;font-size:1.25rem;line-height:1}
-.total{display:flex;align-items:baseline;gap:.625rem;margin:1.25rem 0 1rem;flex-wrap:wrap}
-
-/* The week, drawn as the lanes of a track */
-.track{background:var(--track);color:var(--on-track);margin-inline:-1.125rem;border-block:3px solid #fff}
-@media(min-width:42rem){.track{margin-inline:0;border:3px solid #fff}}
-.lane{display:grid;grid-template-columns:3.25rem 1fr 3.5rem;align-items:center;width:100%;height:3.375rem;padding:0 .875rem 0 1rem;border:0;border-bottom:2px solid rgba(255,255,255,.8);background:none;color:inherit;text-align:left}
-.lane:last-child{border-bottom:0}
-.lane:focus-visible{outline-color:var(--baton);outline-offset:-4px}
-.lane .day{font-weight:650;line-height:1.1}.lane .day span{display:block;font-size:.8125rem;font-weight:450;opacity:.9}
-.lane.today .day{color:var(--baton)}
-.lane .amount{text-align:right;font-weight:750;font-stretch:108%;font-size:1.125rem}
-.lane .amount.planned{font-weight:450}
-.strip{position:relative;height:1.5rem;margin-right:.5rem}
-.strip i{position:absolute;left:0;top:0;height:100%;min-width:4px;border-radius:0 4px 4px 0}
-.strip .plan{border:2px dashed rgba(255,255,255,.9);border-left:0}
-.strip .done{background:var(--baton);top:3px;height:calc(100% - 6px)}
-.key{display:flex;gap:1.25rem;margin-top:.75rem;font-size:.875rem;color:var(--soft)}
-.key i{display:inline-block;width:1.25rem;height:.75rem;margin-right:.4rem;vertical-align:-1px;border-radius:0 3px 3px 0}
-.key .k-done{background:var(--baton);box-shadow:0 0 0 1px var(--soft)}.key .k-plan{border:2px dashed var(--soft);border-left:0}
+/* The week, drawn as a lap of the track */
+.oval{position:relative;width:100%;max-width:26rem;margin:1.125rem auto 0}
+.oval svg{display:block;width:100%;height:auto}
+.oval .lane{stroke:var(--track)}.oval .ran{stroke:var(--baton)}
+.oval div{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;text-align:center;gap:.25rem}
+.oval .big{font-size:clamp(2.75rem,15.5vw,3.875rem)}
+.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));margin:1.25rem -.375rem 0}
+.days button{border:0;background:none;padding:.25rem .125rem;font-size:.875rem;color:var(--soft);border-radius:.75rem}
+.days i{display:grid;place-items:center;width:min(2.625rem,100%);aspect-ratio:1;margin:.375rem auto 0;border-radius:50%;border:2px solid var(--rule);font-style:normal;font-weight:750;font-size:.9375rem;color:var(--ink)}
+.days .plan i{border:2px dashed var(--mark)}.days .done i{border-color:var(--baton);background:var(--baton);color:var(--on-baton)}
+.days .now{color:var(--ink);font-weight:750}.days .now span{border-bottom:2px solid var(--mark)}
+.say{margin:1.25rem 0 0}
+.panel{background:var(--track);color:var(--on-track);margin:1.75rem -1.125rem calc(-1*var(--dock));padding:1.5rem 1.125rem calc(var(--dock) + 1rem);flex:1}
+.panel h2{margin:0}
+.weeks{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:.5rem;height:12rem;margin-top:.75rem;border-bottom:2px solid #fff}
+.weeks button{display:flex;flex-direction:column;justify-content:flex-end;padding:0;border:0;background:none;font-size:.8125rem;font-weight:700}
+.weeks i{display:block;border-radius:.3125rem .3125rem 0 0;background:#BFD6F2}.weeks [aria-current] i{background:var(--baton)}
+.weeks button:focus-visible{outline-color:var(--baton)}
+.ends{display:flex;justify-content:space-between;margin-top:.5rem;font-size:.875rem}
 
 .list li{border-bottom:1px solid var(--rule)}
 .item{display:grid;grid-template-columns:1fr auto;gap:.125rem 1rem;width:100%;padding:.8rem 0;border:0;background:none;text-align:left}
@@ -89,12 +100,14 @@ dialog{width:min(100%,34rem);max-width:none;max-height:92dvh;margin:auto auto 0;
 dialog::backdrop{background:rgba(8,20,32,.55)}
 @media(min-width:42rem){dialog{margin:auto;border-radius:1rem}}
 .sheethead{display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem}.sheethead h2{margin:0;font-size:1.375rem;font-weight:750}
-#toast{position:fixed;left:50%;bottom:calc(5.25rem + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:.625rem 1rem;border-radius:.5rem;font-weight:600;max-width:90vw;visibility:hidden}
+#toast{position:fixed;left:50%;bottom:calc(9.25rem + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:.625rem 1rem;border-radius:.5rem;font-weight:600;max-width:90vw;visibility:hidden}
 #toast.on{visibility:visible}
 .gate{padding-top:14vh;display:grid;gap:1.25rem;max-width:24rem}
 .notice{background:var(--raised);border-left:4px solid var(--mark);padding:.875rem 1rem;margin-top:1.25rem;display:grid;gap:.625rem;justify-items:start}
 .three input{color:var(--ink)}
 .pick label,.pick span{height:100%}
-.chart g:focus-visible{outline:none}.chart g:focus-visible .hit{stroke:var(--mark);stroke-width:1.5}
+.chart g,.chart g:focus,.chart g:focus-visible{outline:none}.chart g:focus-visible .hit{stroke:var(--mark);stroke-width:1.5}
 .seg button{padding-inline:.25rem;font-size:.9375rem}
-#toast{width:max-content}
+#toast{width:max-content;z-index:2}
+.weekhead h1{text-align:center}
+@media(max-width:22rem){.weekhead h1{font-size:1.3125rem}nav button{font-size:.9375rem}#today{padding-left:1rem}#today b{font-size:.9375rem}}

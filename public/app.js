@@ -1,7 +1,7 @@
 import { calories, weightOn } from './calc.js';
 
 const $ = (s, el = document) => el.querySelector(s);
-const view = $('#view'), nav = $('#nav'), sheet = $('#sheet'), toastEl = $('#toast');
+const view = $('#view'), nav = $('#nav'), dock = $('#dock'), sheet = $('#sheet'), toastEl = $('#toast');
 const KINDS = { easy: 'Easy', long: 'Long', tempo: 'Tempo', intervals: 'Intervals', race: 'Race' };
 const BUILDS = { lean: ['Lean', 'Slim, not much muscle or fat'], average: ['Average', 'Somewhere in the middle'], muscular: ['Muscular', 'You lift, and it shows'], heavier: ['Heavier', 'Carrying some extra weight'] };
 let S = { runs: [], plans: [], weights: [], profile: {} };
@@ -63,7 +63,7 @@ const done = msg => { sheet.close(); render(); toast(msg); };
 
 // ---------- sign in ----------
 function gate(isSetup) {
-  nav.hidden = true;
+  dock.hidden = true;
   view.innerHTML = `<div class="gate"><h1>${isSetup ? 'Your running log' : 'Set up your running log'}</h1>
     <p>${isSetup ? 'Enter your passcode to open it.' : 'Choose a passcode. You’ll need it on any new phone or browser, so pick one you’ll remember.'}</p>
     <form><label>Passcode<input name="passcode" type="password" required minlength="6" autocomplete="${isSetup ? 'current' : 'new'}-password"></label>
@@ -75,38 +75,58 @@ function gate(isSetup) {
     await load();
   });
 }
-async function load() { S = await api('GET', 'data'); sortAll(); weekStart = monday(today()); nav.hidden = false; render(); }
+async function load() { S = await api('GET', 'data'); sortAll(); weekStart = monday(today()); dock.hidden = false; render(); }
 
 // ---------- views ----------
 function render() {
   for (const b of nav.querySelectorAll('[data-tab]')) b.dataset.tab === tab ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current');
+  nav.style.setProperty('--i', ['week', 'progress', 'runs', 'you'].indexOf(tab));
+  $('#today').innerHTML = todayStrip();
   view.innerHTML = { week: weekView, progress: progressView, runs: runsView, you: youView }[tab]();
   if (tab === 'you') bindYou();
 }
 const needsBody = () => !latestWeight() || !S.profile.build;
 const bodyNotice = () => needsBody() ? `<div class="notice"><p>Add your weight and build to see calories for each run.</p><button class="btn" data-tab="you">Add weight and build</button></div>` : '';
 
+const planCal = p => cal({ ...p, seconds: p.miles * usualPace() });
+// The top half of the dock: what today holds, or the next planned run.
+function todayStrip() {
+  const t = today(), ran = S.runs.filter(r => r.date === t), plan = S.plans.filter(p => p.date === t), next = S.plans.find(p => p.date > t);
+  const burn = (list, f) => { const c = sum(list, x => f(x) || 0); return c ? `about ${about(c)} calories` : ''; };
+  let head, sub;
+  if (ran.length) { head = `Today, ${miles(sum(ran, r => r.miles))} done`; sub = burn(ran, cal) || clock(sum(ran, r => r.seconds)); }
+  else if (plan.length) { head = `Today, ${miles(sum(plan, p => p.miles))}`; sub = burn(plan, planCal) || `${KINDS[plan[0].kind]} run planned`; }
+  else if (next) { head = 'No run today'; sub = `Next: ${mi(next.miles)} mi ${next.date < add(t, 7) ? fmt(next.date, { weekday: 'long' }) : short(next.date)}`; }
+  else { head = 'No run today'; sub = 'Tap to plan one'; }
+  return `<button class="what" ${ran.length || plan.length ? `data-day="${t}"` : next ? `data-day="${next.date}"` : 'data-act="plan"'}><b>${head}</b><span>${sub}</span></button><button class="log" data-act="log">Log run</button>`;
+}
+
 function weekView() {
   const days = Array.from({ length: 7 }, (_, i) => add(weekStart, i)), end = days[6], now = monday(today());
   const rows = days.map(d => { const r = S.runs.filter(x => x.date === d), p = S.plans.filter(x => x.date === d); return { d, r, p, ran: sum(r, x => x.miles), plan: sum(p, x => x.miles) }; });
-  const ran = sum(rows, x => x.ran), planned = sum(rows, x => x.plan), goal = S.profile.weekly_goal;
-  const scale = Math.max(4, ...rows.map(x => Math.max(x.ran, x.plan)));
+  const ran = sum(rows, x => x.ran), planned = sum(rows, x => x.plan), goal = S.profile.weekly_goal, target = goal || planned;
   const burned = sum(rows.flatMap(x => x.r), r => cal(r) || 0);
-  const ahead = rows.filter(x => x.d >= today() && !x.r.length).flatMap(x => x.p);
-  const toBurn = sum(ahead, p => cal({ ...p, seconds: p.miles * usualPace() }) || 0);
+  const ahead = rows.filter(x => x.d >= today() && !x.r.length).flatMap(x => x.p), toBurn = sum(ahead, p => planCal(p) || 0), left = sum(ahead, p => p.miles);
   const title = weekStart === now ? 'This week' : weekStart === add(now, 7) ? 'Next week' : weekStart === add(now, -7) ? 'Last week' : `${short(weekStart)} to ${short(end)}`;
-  const target = goal ? `of your ${mi(goal)} mile goal` : planned ? `run, ${mi(planned)} planned` : ran === 1 ? 'mile' : 'miles';
+  const under = goal ? `of ${mi(goal)} miles` : planned ? `of ${mi(planned)} planned` : mi1(ran) === '1' ? 'mile' : 'miles';
+  const lap = target ? Math.min(100, ran / target * 100) : 0;
+  const weeks = weeksBack(8, weekStart > now ? weekStart : now), top = Math.max(1, ...weeks.map(w => w.miles));
+  const say = [
+    burned ? `About <b>${about(burned)} calories</b> burned${weekStart === now ? ' so far' : ''}.` : '',
+    left ? `${miles(left)} still planned${toBurn ? `, about ${about(toBurn)} calories` : ''}.` : '',
+    !target ? 'Set a weekly goal under You, or plan a run, and the track fills in as you go.' : '',
+  ].filter(Boolean).join(' ');
+  const shape = c => `<rect x="35" y="25" width="320" height="176" rx="88" ${c}/>`;
   return `<div class="weekhead"><button class="step" data-act="prev" aria-label="Previous week">‹</button><h1>${title}</h1><button class="step" data-act="next" aria-label="Next week">›</button></div>
-  <p class="total"><span class="big">${mi1(ran)}</span><span>${target}</span></p>
-  <div class="track">${rows.map(x => `<button class="lane${x.d === today() ? ' today' : ''}" data-day="${x.d}" aria-label="${full(x.d)}: ${x.ran ? `ran ${miles(x.ran)}` : 'no run logged'}${x.plan ? `, ${miles(x.plan)} planned` : ''}">
-    <span class="day">${fmt(x.d, { weekday: 'short' })}<span>${short(x.d)}</span></span>
-    <span class="strip">${x.plan ? `<i class="plan" style="width:${x.plan / scale * 100}%"></i>` : ''}${x.ran ? `<i class="done" style="width:${x.ran / scale * 100}%"></i>` : ''}</span>
-    <span class="amount${x.ran ? '' : ' planned'}">${x.ran ? mi(x.ran) : x.plan ? mi(x.plan) : ''}</span></button>`).join('')}</div>
-  <p class="key"><span><i class="k-done"></i>Run</span><span><i class="k-plan"></i>Planned</span><span>Tap a day to add</span></p>
-  ${burned || toBurn ? `<h2>Calories</h2><p>${burned ? `About <b>${about(burned)}</b> burned on this week’s runs.` : ''} ${toBurn ? `${burned ? 'The runs still planned' : 'The planned runs'} would burn about <b>${about(toBurn)}</b> at your usual pace of ${clock(usualPace())} per mile.` : ''}</p>` : ''}
-  ${bodyNotice()}
-  <h2>Schedule</h2><p class="soft">${planned ? `${miles(planned)} planned across ${rows.filter(x => x.plan).length} ${rows.filter(x => x.plan).length === 1 ? 'day' : 'days'}.` : 'Nothing planned this week yet.'}</p>
-  <p style="margin-top:.75rem"><button class="btn plain" data-act="plan">Plan a run</button></p>`;
+  <div class="oval"><svg viewBox="0 0 390 226" fill="none" aria-hidden="true">${shape('class="lane" stroke-width="46"')}${shape('stroke="#fff" stroke-width="18"')}${shape('class="lane" stroke-width="14"')}
+    <rect x="13" y="3" width="364" height="220" rx="110" stroke="#fff" stroke-width="2"/><rect x="57" y="47" width="276" height="132" rx="66" stroke="#fff" stroke-width="2"/>
+    ${lap ? `<path class="ran" d="M195 201H267A88 88 0 0 0 267 25H123A88 88 0 0 0 123 201H195" pathLength="100" stroke-width="14" stroke-dasharray="${lap.toFixed(2)} 200"/>` : ''}<path d="M195 178v46" stroke="#fff" stroke-width="4"/></svg>
+    <div><span class="big">${mi1(ran)}</span><span class="soft">${under}</span></div></div>
+  <div class="days">${rows.map(x => `<button class="${x.ran ? 'done' : x.plan ? 'plan' : ''}${x.d === today() ? ' now' : ''}" data-day="${x.d}" aria-label="${full(x.d)}: ${x.ran ? `ran ${miles(x.ran)}` : 'no run logged'}${x.plan ? `, ${miles(x.plan)} planned` : ''}"><span>${fmt(x.d, { weekday: 'short' })}</span><i>${x.ran ? mi1(x.ran) : x.plan ? mi1(x.plan) : ''}</i></button>`).join('')}</div>
+  ${say ? `<p class="say">${say}</p>` : ''}${bodyNotice()}
+  <p class="say"><button class="btn plain" data-act="plan">Plan a run</button></p>
+  <section class="panel"><h2>Miles per week</h2><div class="weeks">${weeks.map(w => `<button data-goto="${w.w}"${w.w === weekStart ? ' aria-current="true"' : ''} aria-label="Week of ${short(w.w)}: ${miles(w.miles)}">${mi1(w.miles)}<i style="height:${w.miles / top * 84}%"></i></button>`).join('')}</div>
+  <p class="ends"><span>${short(weeks[0].w)}</span><span>${weeks[7].w === now ? 'This week' : short(weeks[7].w)}</span></p></section>`;
 }
 
 const runItem = r => { const c = cal(r); return `<li><button class="item" data-run="${r.id}"><b>${miles(r.miles)}</b><span class="r">${clock(r.seconds)}</span><span class="soft small">${fmt(r.date, { weekday: 'short', month: 'short', day: 'numeric' })}, ${KINDS[r.kind].toLowerCase()}</span><span class="r soft small">${c ? `about ${about(c)} cal` : pace(r)}</span></button></li>`; };
@@ -117,8 +137,7 @@ function runsView() {
   return `<h1>Runs</h1>${[...months].map(([m, rs]) => `<div class="month"><h2>${fmt(m + '-01', { month: 'long', year: 'numeric' })}</h2><span class="soft">${miles(sum(rs, r => r.miles))}</span></div><ul class="list">${rs.map(runItem).join('')}</ul>`).join('')}`;
 }
 
-function weeksBack(n) {
-  const now = monday(today());
+function weeksBack(n, now = monday(today())) {
   return Array.from({ length: n }, (_, i) => { const w = add(now, -7 * (n - 1 - i)), e = add(w, 6), r = S.runs.filter(x => x.date >= w && x.date <= e); return { w, e, n: r.length, miles: sum(r, x => x.miles), cal: sum(r, x => cal(x) || 0) }; });
 }
 function progressView() {
@@ -255,6 +274,7 @@ async function tap(e) {
     if (d.act) await acts[d.act]();
     else if (d.tab) go(d.tab);
     else if (d.day) daySheet(d.day);
+    else if (d.goto) { weekStart = d.goto; render(); $(`[data-goto="${d.goto}"]`)?.focus({ preventScroll: true }); }
     else if (d.run) runSheet(S.runs.find(r => r.id === d.run));
     else if (d.plan) planSheet(S.plans.find(p => p.id === d.plan));
     else if (d.logOn) runSheet(null, d.logOn);
@@ -278,7 +298,7 @@ async function start() {
 let seen = Date.now();
 document.addEventListener('visibilitychange', async () => {
   if (document.hidden) { seen = Date.now(); return; }
-  if (nav.hidden || sheet.open || tab === 'you' || Date.now() - seen < 60e3) return;
+  if (dock.hidden || sheet.open || tab === 'you' || Date.now() - seen < 60e3) return;
   try { await load(); } catch { /* keep showing what we have */ }
 });
 start();
