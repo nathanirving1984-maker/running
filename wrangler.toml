@@ -1,0 +1,14 @@
+name = "running"
+main = "src/worker.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+preview_urls = false
+
+[assets]
+directory = "./public"
+run_worker_first = ["/api/*"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "running-db"
+database_id = "40b8bf62-7153-4b85-9f56-02b56ac5df9f"

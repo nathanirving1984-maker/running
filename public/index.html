@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Running log</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#EAEFF3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0D1823" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-title" content="Running">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icon-180.png">
+<link rel="icon" href="/icon-192.png">
+<link rel="preload" href="/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<main id="view" tabindex="-1"><p class="loading">Loading your runs…</p></main>
+<nav id="nav" hidden aria-label="Main">
+  <button data-tab="week">Week</button>
+  <button data-tab="progress">Progress</button>
+  <button data-act="log" class="log">Log run</button>
+  <button data-tab="runs">Runs</button>
+  <button data-tab="you">You</button>
+</nav>
+<dialog id="sheet" aria-labelledby="sheet-title"></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+<noscript>This app needs JavaScript turned on.</noscript>
+<script type="module" src="/app.js"></script>
+</body>
+</html>
